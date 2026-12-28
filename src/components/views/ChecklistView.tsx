@@ -413,7 +413,7 @@ export function ChecklistView({
         personelNama={selfieTarget?.namaLengkap || ''}
         subtitle={
           selfieTarget?.memberships[0]
-            ? `${selfieTarget.memberships[0].lembagaNama} (${selfieTarget.memberships[0].jabatan}) · Rasio 3×4 hemat penyimpanan`
+            ? `${selfieTarget.memberships[0].lembagaNama} (${selfieTarget.memberships[0].jabatan}) · Rasio 3×4 tajam (min. ~100 KB)`
             : undefined
         }
         initialDate={selfieTarget?.kehadiran.tanggal || todayISO()}

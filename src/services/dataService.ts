@@ -470,8 +470,10 @@ export async function syncLocalDataToFirestore(
       const id = sanitizeId(pid);
       const validSelfie =
         typeof r.selfieDataUrl === 'string' &&
-        r.selfieDataUrl.length <= 24000 &&
-        (r.selfieDataUrl === '' || /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(r.selfieDataUrl))
+        r.selfieDataUrl.length <= 360000 &&
+        (r.selfieDataUrl === '' ||
+          (r.selfieDataUrl.startsWith('data:image/jpeg;base64,') &&
+            /^[A-Za-z0-9+/=]+$/.test(r.selfieDataUrl.slice('data:image/jpeg;base64,'.length))))
           ? r.selfieDataUrl
           : undefined;
       const mutable: Record<string, unknown> = {
@@ -965,8 +967,9 @@ export async function updateKehadiran(
     selfieDataUrl === undefined
       ? undefined
       : selfieDataUrl === '' ||
-          (selfieDataUrl.length <= 24000 &&
-            /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(selfieDataUrl))
+          (selfieDataUrl.length <= 360000 &&
+            selfieDataUrl.startsWith('data:image/jpeg;base64,') &&
+            /^[A-Za-z0-9+/=]+$/.test(selfieDataUrl.slice('data:image/jpeg;base64,'.length)))
         ? selfieDataUrl
         : '';
 

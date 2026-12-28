@@ -61,8 +61,8 @@ export function SelfieCaptureModal({
       const stream = await navigator.mediaDevices.getUserMedia({
         video: {
           facingMode: 'user',
-          width: { ideal: 480 },
-          height: { ideal: 640 },
+          width: { ideal: 900 },
+          height: { ideal: 1200 },
         },
         audio: false,
       });
@@ -160,7 +160,7 @@ export function SelfieCaptureModal({
       title={`Presensi Selfie — ${personelNama}`}
       subtitle={
         subtitle ||
-        `Foto otomatis dipotong & dikompresi rasio 3×4 (${SELFIE_WIDTH}×${SELFIE_HEIGHT} px) agar sangat hemat penyimpanan.`
+        `Foto otomatis dipotong & dijaga tajam rasio 3×4 (minimal ~100 KB, maks ~250 KB) agar jelas saat dicetak maupun di PDF.`
       }
       maxWidth="max-w-md"
       onClose={() => {
@@ -209,7 +209,7 @@ export function SelfieCaptureModal({
 
           {preview ? (
             <p className="mt-2 text-[11px] text-[#064E3B] font-medium tabular-nums">
-              Ukuran foto: ~{sizeKb} KB · {SELFIE_WIDTH}×{SELFIE_HEIGHT} px (hemat penyimpanan)
+              Ukuran foto: ~{sizeKb} KB · Rasio 3×4 ({SELFIE_WIDTH}×{SELFIE_HEIGHT} px+)
             </p>
           ) : (
             cameraError && (
@@ -368,7 +368,7 @@ export function SelfiePreviewModal({
             />
           </div>
           <p className="text-[11px] text-stone-500 tabular-nums">
-            Resolusi 3×4 ({SELFIE_WIDTH}×{SELFIE_HEIGHT} px) · ~{estimateDataUrlKb(target.selfieDataUrl)} KB
+            Resolusi tajam 3×4 · ~{estimateDataUrlKb(target.selfieDataUrl)} KB
           </p>
         </div>
       )}

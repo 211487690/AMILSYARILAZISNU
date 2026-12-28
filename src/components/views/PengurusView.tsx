@@ -898,7 +898,7 @@ export function PengurusView({
         open={Boolean(selfieRow)}
         personelNama={selfieRow?.namaLengkap || ''}
         subtitle={
-          selfieRow ? `${selfieRow.lembagaNama} (${selfieRow.jabatan}) · Rasio 3×4 hemat penyimpanan` : undefined
+          selfieRow ? `${selfieRow.lembagaNama} (${selfieRow.jabatan}) · Rasio 3×4 tajam (min. ~100 KB)` : undefined
         }
         initialDate={selfieRow?.kehadiran.tanggal || todayISO()}
         initialSelfie={selfieRow?.kehadiran.selfieDataUrl}
