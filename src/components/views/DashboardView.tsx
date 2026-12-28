@@ -202,37 +202,37 @@ export function DashboardView({
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3.5">
       {/* Header Banner Ringkas */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div>
-          <h2 className="text-2xl font-bold text-[#14231C] tracking-tight">
+          <h2 className="text-xl font-bold text-[#14231C] tracking-tight leading-tight">
             Ringkasan Monitoring Amil Syar&apos;i
           </h2>
-          <p className="text-sm text-stone-600 mt-1">
-            Statistik dinamis dihitung per individu pengurus tanpa penghitungan ganda lintas lembaga.
+          <p className="text-xs text-stone-600 mt-0.5">
+            Statistik dinamis per individu pengurus tanpa penghitungan ganda lintas lembaga.
           </p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => onNavigate('pengurus')}
-            className="px-4 py-2 text-sm font-medium bg-[#064E3B] text-white rounded-lg hover:bg-[#043927] transition-colors whitespace-nowrap"
+            className="px-3.5 py-1.5 text-xs font-medium bg-[#064E3B] text-white rounded-lg hover:bg-[#043927] transition-colors whitespace-nowrap"
           >
             Kelola Data Pengurus
           </button>
           <button
             type="button"
             onClick={() => onNavigate('rekapitulasi')}
-            className="px-4 py-2 text-sm font-medium bg-white border border-stone-300 text-[#14231C] rounded-lg hover:bg-stone-50 transition-colors whitespace-nowrap"
+            className="px-3.5 py-1.5 text-xs font-medium bg-white border border-stone-300 text-[#14231C] rounded-lg hover:bg-stone-50 transition-colors whitespace-nowrap"
           >
             Lihat Rekapitulasi
           </button>
         </div>
       </div>
 
-      {/* 9 KPI Cards Warna-Warni */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      {/* 9 KPI Cards Warna-Warni Ringkas */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
         {kpiCards.map((card) => {
           const Icon = card.icon;
           return (
@@ -240,46 +240,46 @@ export function DashboardView({
               key={card.label}
               type="button"
               onClick={() => onNavigate(card.nav)}
-              className={`text-left rounded-xl p-5 text-white shadow-sm hover:shadow-md transition-all hover:-translate-y-0.5 ${card.grad} ${
+              className={`text-left rounded-xl px-3.5 py-2.5 text-white shadow-sm hover:shadow-md transition-all hover:-translate-y-0.5 flex items-center justify-between gap-3 ${card.grad} ${
                 card.goldRing ? 'ring-2 ring-[#D4AF37]/80' : ''
               }`}
             >
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-xs font-medium text-white/90">
+              <div className="min-w-0">
+                <span className="block text-[11px] font-medium text-white/90 leading-tight truncate">
                   {card.label}
                 </span>
-                <div className="w-10 h-10 rounded-lg bg-white/15 flex items-center justify-center shrink-0">
-                  <Icon className={`w-5 h-5 ${card.goldRing ? 'text-[#FDE68A]' : 'text-white'}`} />
-                </div>
+                <p className="mt-0.5 text-2xl font-bold tabular-nums tracking-tight leading-none text-white">
+                  {card.value.toLocaleString('id-ID')}
+                </p>
+                <p className="mt-1 text-[10.5px] text-white/80 tabular-nums leading-tight truncate">
+                  {card.sub}
+                </p>
               </div>
-              <p className="mt-3 text-3xl font-bold tabular-nums tracking-tight text-white">
-                {card.value.toLocaleString('id-ID')}
-              </p>
-              <p className="mt-1 text-xs text-white/80 tabular-nums">
-                {card.sub}
-              </p>
+              <div className="w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center shrink-0">
+                <Icon className={`w-4 h-4 ${card.goldRing ? 'text-[#FDE68A]' : 'text-white'}`} />
+              </div>
             </button>
           );
         })}
       </div>
 
       {/* Charts Row 1: Statistik Amil Syar'i Berdasarkan Wilayah */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
-        <div className="xl:col-span-8 bg-white border border-stone-200 rounded-xl p-6">
-          <div className="mb-5">
-            <h3 className="text-base font-semibold text-[#14231C]">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
+        <div className="xl:col-span-8 bg-white border border-stone-200 rounded-xl p-4">
+          <div className="mb-2.5">
+            <h3 className="text-sm font-semibold text-[#14231C]">
               Statistik Amil Syar&apos;i Berdasarkan Wilayah
             </h3>
-            <p className="text-xs text-stone-500 mt-0.5">
+            <p className="text-[11px] text-stone-500 mt-0.5">
               Perbandingan jumlah pengurus berstatus Amil Syar&apos;i dan yang belum lengkap per wilayah.
             </p>
           </div>
-          <div className="h-[300px] w-full">
+          <div className="h-[215px] w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={byWilayahData} margin={{ top: 8, right: 12, left: -12, bottom: 8 }}>
+              <BarChart data={byWilayahData} margin={{ top: 6, right: 12, left: -16, bottom: 2 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#E7E5E4" vertical={false} />
-                <XAxis dataKey="kode" tick={{ fontSize: 12, fill: '#44403C' }} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: '#44403C' }} />
+                <XAxis dataKey="kode" tick={{ fontSize: 11, fill: '#44403C' }} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#44403C' }} />
                 <Tooltip
                   formatter={(value: unknown, name: unknown) => [String(value), String(name)]}
                   labelFormatter={(label) => {
@@ -292,7 +292,7 @@ export function DashboardView({
                     fontSize: '12px',
                   }}
                 />
-                <Legend wrapperStyle={{ fontSize: '12px' }} />
+                <Legend wrapperStyle={{ fontSize: '11px' }} />
                 <Bar dataKey="Amil Syar'i" stackId="a" fill="#064E3B" radius={[0, 0, 0, 0]} />
                 <Bar dataKey="Belum Lengkap" stackId="a" fill="#D4AF37" radius={[4, 4, 0, 0]} />
               </BarChart>
@@ -300,35 +300,35 @@ export function DashboardView({
           </div>
         </div>
 
-        <div className="xl:col-span-4 bg-white border border-stone-200 rounded-xl p-6 flex flex-col">
-          <div className="mb-4">
-            <h3 className="text-base font-semibold text-[#14231C]">
+        <div className="xl:col-span-4 bg-white border border-stone-200 rounded-xl p-4 flex flex-col">
+          <div className="mb-2">
+            <h3 className="text-sm font-semibold text-[#14231C]">
               Perbandingan Status Amil Syar&apos;i
             </h3>
-            <p className="text-xs text-stone-500 mt-0.5">
+            <p className="text-[11px] text-stone-500 mt-0.5">
               Distribusi seluruh pengurus berdasarkan kelengkapan syarat.
             </p>
           </div>
           {statusPieData.length === 0 ? (
-            <div className="flex-1 flex flex-col items-center justify-center text-center py-8 text-stone-500">
-              <Users className="w-8 h-8 text-stone-300 mb-2" />
-              <p className="text-sm font-medium">Belum ada data pengurus</p>
-              <p className="text-xs mt-1 max-w-[220px]">
+            <div className="flex-1 flex flex-col items-center justify-center text-center py-6 text-stone-500">
+              <Users className="w-7 h-7 text-stone-300 mb-2" />
+              <p className="text-xs font-medium">Belum ada data pengurus</p>
+              <p className="text-[11px] mt-1 max-w-[220px]">
                 Tambahkan lembaga dan pengurus untuk melihat grafik perbandingan status.
               </p>
             </div>
           ) : (
-            <div className="flex-1 min-h-[240px]">
-              <ResponsiveContainer width="100%" height={240}>
+            <div className="flex-1 min-h-[215px]">
+              <ResponsiveContainer width="100%" height={215}>
                 <PieChart>
                   <Pie
                     data={statusPieData}
                     dataKey="value"
                     nameKey="name"
                     cx="50%"
-                    cy="50%"
-                    innerRadius={52}
-                    outerRadius={82}
+                    cy="48%"
+                    innerRadius={46}
+                    outerRadius={74}
                     paddingAngle={2}
                   >
                     {statusPieData.map((entry) => (
@@ -345,17 +345,17 @@ export function DashboardView({
       </div>
 
       {/* Charts Row 2: Persentase Kehadiran & Baiat + Log Aktivitas */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Persentase Kehadiran */}
-        <div className="bg-white border border-stone-200 rounded-xl p-6">
-          <div className="flex items-start justify-between gap-2 mb-3">
+        <div className="bg-white border border-stone-200 rounded-xl p-4">
+          <div className="flex items-start justify-between gap-2 mb-2">
             <div>
-              <h3 className="text-base font-semibold text-[#14231C]">Persentase Kehadiran</h3>
-              <p className="text-xs text-stone-500">Progres verifikasi hadir pengurus</p>
+              <h3 className="text-sm font-semibold text-[#14231C]">Persentase Kehadiran</h3>
+              <p className="text-[11px] text-stone-500">Progres verifikasi hadir pengurus</p>
             </div>
-            <span className="text-2xl font-bold text-[#064E3B] tabular-nums">{stats.pctHadir}%</span>
+            <span className="text-xl font-bold text-[#064E3B] tabular-nums">{stats.pctHadir}%</span>
           </div>
-          <div className="h-[170px] w-full">
+          <div className="h-[150px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
@@ -363,8 +363,8 @@ export function DashboardView({
                   dataKey="value"
                   cx="50%"
                   cy="50%"
-                  innerRadius={44}
-                  outerRadius={66}
+                  innerRadius={40}
+                  outerRadius={60}
                   startAngle={90}
                   endAngle={-270}
                 >
@@ -385,15 +385,15 @@ export function DashboardView({
         </div>
 
         {/* Persentase Baiat */}
-        <div className="bg-white border border-stone-200 rounded-xl p-6">
-          <div className="flex items-start justify-between gap-2 mb-3">
+        <div className="bg-white border border-stone-200 rounded-xl p-4">
+          <div className="flex items-start justify-between gap-2 mb-2">
             <div>
-              <h3 className="text-base font-semibold text-[#14231C]">Persentase Pelaksanaan Baiat</h3>
-              <p className="text-xs text-stone-500">Progres baiat Amil Syar&apos;i</p>
+              <h3 className="text-sm font-semibold text-[#14231C]">Persentase Pelaksanaan Baiat</h3>
+              <p className="text-[11px] text-stone-500">Progres baiat Amil Syar&apos;i</p>
             </div>
-            <span className="text-2xl font-bold text-[#8C6D2E] tabular-nums">{stats.pctBaiat}%</span>
+            <span className="text-xl font-bold text-[#8C6D2E] tabular-nums">{stats.pctBaiat}%</span>
           </div>
-          <div className="h-[170px] w-full">
+          <div className="h-[150px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
@@ -401,8 +401,8 @@ export function DashboardView({
                   dataKey="value"
                   cx="50%"
                   cy="50%"
-                  innerRadius={44}
-                  outerRadius={66}
+                  innerRadius={40}
+                  outerRadius={60}
                   startAngle={90}
                   endAngle={-270}
                 >
@@ -423,19 +423,19 @@ export function DashboardView({
         </div>
 
         {/* Aktivitas Terbaru */}
-        <div className="bg-white border border-stone-200 rounded-xl p-6 flex flex-col">
-          <div className="mb-3">
-            <h3 className="text-base font-semibold text-[#14231C]">Aktivitas Terbaru</h3>
-            <p className="text-xs text-stone-500">Riwayat perubahan checklist dan data</p>
+        <div className="bg-white border border-stone-200 rounded-xl p-4 flex flex-col">
+          <div className="mb-2">
+            <h3 className="text-sm font-semibold text-[#14231C]">Aktivitas Terbaru</h3>
+            <p className="text-[11px] text-stone-500">Riwayat perubahan checklist dan data</p>
           </div>
           {logs.length === 0 ? (
             <div className="flex-1 flex items-center justify-center text-xs text-stone-500 text-center py-6">
               Belum ada catatan perubahan data.
             </div>
           ) : (
-            <div className="space-y-3 overflow-y-auto max-h-[210px] pr-1">
+            <div className="space-y-2.5 overflow-y-auto max-h-[190px] pr-1">
               {logs.slice(0, 6).map((log) => (
-                <div key={log.id} className="pb-2.5 border-b border-stone-100 last:border-none last:pb-0">
+                <div key={log.id} className="pb-2 border-b border-stone-100 last:border-none last:pb-0">
                   <p className="text-xs text-[#14231C] font-medium leading-snug">{log.detail}</p>
                   <p className="text-[11px] text-stone-500 mt-0.5">
                     {log.aktorNama} · {log.aksi}
