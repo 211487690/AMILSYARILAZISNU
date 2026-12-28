@@ -1,0 +1,6 @@
+{
+  "name": "Manajemen Baiat Amil Syar'i LAZISNU Toyomarto",
+  "description": "Sistem pendataan, kehadiran, pelaksanaan baiat, dan monitoring status Amil Syar'i seluruh pengurus masjid, mushola, TPQ, dan yayasan di Desa Toyomarto.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

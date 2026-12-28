@@ -1,0 +1,457 @@
+{
+  "entities": {
+    "Wilayah": {
+      "title": "Wilayah",
+      "description": "Struktur wilayah dusun atau kelompok lembaga khusus di Desa Toyomarto.",
+      "type": "object",
+      "properties": {
+        "kode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16,
+          "pattern": "^[A-Za-z0-9_\\-]+$",
+          "description": "Kode singkat wilayah seperti A, B, H, atau custom."
+        },
+        "nama": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Nama dusun atau wilayah lembaga khusus."
+        },
+        "kategori": {
+          "type": "string",
+          "enum": ["Dusun", "Lembaga Khusus"],
+          "description": "Klasifikasi wilayah agar fleksibel menampung dusun maupun lembaga khusus."
+        },
+        "keterangan": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Catatan tambahan wilayah."
+        },
+        "urutan": {
+          "type": "number",
+          "description": "Urutan tampil wilayah."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": ["kode", "nama", "kategori", "keterangan", "urutan", "createdAt", "updatedAt", "createdBy"]
+    },
+    "Lembaga": {
+      "title": "Lembaga",
+      "description": "Lembaga keagamaan (Masjid, Mushola/Musholla, TPQ, Yayasan, atau Lembaga Lainnya) pada sebuah wilayah.",
+      "type": "object",
+      "properties": {
+        "nama": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "wilayahId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "kategori": {
+          "type": "string",
+          "enum": ["Masjid", "Mushola/Musholla", "TPQ", "Yayasan", "Lembaga Lainnya"]
+        },
+        "alamat": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "catatan": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": ["nama", "wilayahId", "kategori", "alamat", "catatan", "createdAt", "updatedAt", "createdBy"]
+    },
+    "Personel": {
+      "title": "Personel",
+      "description": "Identitas unik pengurus tanpa duplikasi lintas lembaga.",
+      "type": "object",
+      "properties": {
+        "kodeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[A-Za-z0-9_\\-]+$"
+        },
+        "namaLengkap": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "gelar": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "noHp": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "catatan": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": ["kodeId", "namaLengkap", "gelar", "noHp", "catatan", "createdAt", "updatedAt", "createdBy"]
+    },
+    "KeanggotaanLembaga": {
+      "title": "KeanggotaanLembaga",
+      "description": "Relasi banyak-ke-banyak antara personel dan lembaga beserta jabatannya.",
+      "type": "object",
+      "properties": {
+        "personelId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "lembagaId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "wilayahId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "jabatan": {
+          "type": "string",
+          "enum": ["Ketua", "Sekretaris", "Bendahara", "Anggota"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": ["personelId", "lembagaId", "wilayahId", "jabatan", "createdAt", "updatedAt", "createdBy"]
+    },
+    "Kehadiran": {
+      "title": "Kehadiran",
+      "description": "Catatan kehadiran individual per personel.",
+      "type": "object",
+      "properties": {
+        "personelId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "hadir": {
+          "type": "boolean"
+        },
+        "tanggal": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "keterangan": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": ["personelId", "hadir", "tanggal", "keterangan", "updatedAt", "updatedBy"]
+    },
+    "Baiat": {
+      "title": "Baiat",
+      "description": "Catatan pelaksanaan baiat individual per personel.",
+      "type": "object",
+      "properties": {
+        "personelId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sudahBaiat": {
+          "type": "boolean"
+        },
+        "tanggal": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "keterangan": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": ["personelId", "sudahBaiat", "tanggal", "keterangan", "updatedAt", "updatedBy"]
+    },
+    "AppUser": {
+      "title": "AppUser",
+      "description": "Profil pengguna dan hak akses RBAC (SUPER_ADMIN, OPERATOR_WILAYAH, VIEWER).",
+      "type": "object",
+      "properties": {
+        "username": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "namaLengkap": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": ["SUPER_ADMIN", "OPERATOR_WILAYAH", "VIEWER"]
+        },
+        "wilayahIds": {
+          "type": "array",
+          "description": "Daftar ID wilayah yang ditugaskan kepada OPERATOR_WILAYAH (maks 20)."
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["username", "namaLengkap", "email", "role", "wilayahIds", "active", "createdAt", "updatedAt"]
+    },
+    "AppAccount": {
+      "title": "AppAccount",
+      "description": "Akun operator berbasis username dan hash password SHA-256 terpusat yang dikelola khusus oleh Super Admin.",
+      "type": "object",
+      "properties": {
+        "username": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "namaLengkap": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": ["SUPER_ADMIN", "OPERATOR_WILAYAH", "VIEWER"]
+        },
+        "wilayahIds": {
+          "type": "array",
+          "description": "Daftar ID wilayah yang ditugaskan kepada OPERATOR_WILAYAH (maks 20)."
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "passwordHash": {
+          "type": "string",
+          "minLength": 32,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["username", "namaLengkap", "email", "role", "wilayahIds", "active", "passwordHash", "createdAt", "updatedAt"]
+    },
+    "AktivitasLog": {
+      "title": "AktivitasLog",
+      "description": "Jejak audit perubahan data dan checklist.",
+      "type": "object",
+      "properties": {
+        "aktorNama": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "aktorRole": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "aksi": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "entitas": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "targetId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "detail": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": ["aktorNama", "aktorRole", "aksi", "entitas", "targetId", "detail", "createdAt", "createdBy"]
+    },
+    "AppSettings": {
+      "title": "AppSettings",
+      "description": "Konfigurasi institusi LAZISNU Toyomarto dan sentinel inisialisasi.",
+      "type": "object",
+      "properties": {
+        "namaOrganisasi": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "alamatSekretariat": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "tahunHijriah": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "tahunMasehi": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "namaKetuaTanfidziyah": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "namaKetuaLazisnu": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "seeded": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": ["namaOrganisasi", "alamatSekretariat", "tahunHijriah", "tahunMasehi", "namaKetuaTanfidziyah", "namaKetuaLazisnu", "seeded", "updatedAt", "updatedBy"]
+    }
+  },
+  "firestore": {
+    "/wilayah/{wilayahId}": {
+      "schema": { "$ref": "#/entities/Wilayah" },
+      "description": "Daftar wilayah dusun dan kelompok lembaga khusus Desa Toyomarto."
+    },
+    "/lembaga/{lembagaId}": {
+      "schema": { "$ref": "#/entities/Lembaga" },
+      "description": "Daftar masjid, mushola, TPQ, yayasan, dan lembaga lainnya."
+    },
+    "/personel/{personelId}": {
+      "schema": { "$ref": "#/entities/Personel" },
+      "description": "Identitas unik pengurus tanpa duplikasi lintas lembaga."
+    },
+    "/keanggotaan_lembaga/{keanggotaanId}": {
+      "schema": { "$ref": "#/entities/KeanggotaanLembaga" },
+      "description": "Pemetaan jabatan personel pada satu atau lebih lembaga."
+    },
+    "/kehadiran/{personelId}": {
+      "schema": { "$ref": "#/entities/Kehadiran" },
+      "description": "Status dan tanggal kehadiran per individu personel."
+    },
+    "/baiat/{personelId}": {
+      "schema": { "$ref": "#/entities/Baiat" },
+      "description": "Status dan tanggal pelaksanaan baiat per individu personel."
+    },
+    "/app_accounts/{accountId}": {
+      "schema": { "$ref": "#/entities/AppAccount" },
+      "description": "Akun username dan hash password terpusat untuk login operator lintas perangkat."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/AppUser" },
+      "description": "Profil pengguna dan hak akses role (PII dibatasi pemilik/admin)."
+    },
+    "/aktivitas_log/{logId}": {
+      "schema": { "$ref": "#/entities/AktivitasLog" },
+      "description": "Log aktivitas perubahan data dan checklist."
+    },
+    "/meta/{docId}": {
+      "schema": { "$ref": "#/entities/AppSettings" },
+      "description": "Pengaturan aplikasi dan penanda seeding awal."
+    }
+  }
+}

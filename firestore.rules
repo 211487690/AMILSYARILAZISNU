@@ -1,0 +1,406 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny all paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Core Primitives ----------
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isSignedIn() { return request.auth != null; }
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+    function userDocPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+    // Master Control strictly belongs to verified Super Admin (zaeymar@gmail.com or designated admins)
+    function isSuperAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'zaeymar@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (
+          exists(userDocPath(request.auth.uid)) &&
+          get(userDocPath(request.auth.uid)).data.active == true &&
+          get(userDocPath(request.auth.uid)).data.role == 'SUPER_ADMIN'
+        )
+      );
+    }
+    // Any authenticated app session (Google OR registered username session via Anonymous Auth)
+    // can view & input operational records without registering an email,
+    // while destructive/admin controls stay strictly locked to isSuperAdmin().
+    function canReadWorkspace() {
+      return isSignedIn();
+    }
+    function canInputOperational() {
+      return isSignedIn();
+    }
+
+    // ---------- Validation Blueprints ----------
+    function isValidWilayah(data) {
+      return data.keys().hasAll(['kode', 'nama', 'kategori', 'keterangan', 'urutan', 'createdAt', 'updatedAt', 'createdBy']) &&
+        data.keys().hasOnly(['kode', 'nama', 'kategori', 'keterangan', 'urutan', 'createdAt', 'updatedAt', 'createdBy']) &&
+        data.kode is string && data.kode.size() >= 1 && data.kode.size() <= 16 && data.kode.matches('^[A-Za-z0-9_\\-]+$') &&
+        data.nama is string && data.nama.size() >= 1 && data.nama.size() <= 120 &&
+        data.kategori in ['Dusun', 'Lembaga Khusus'] &&
+        data.keterangan is string && data.keterangan.size() <= 500 &&
+        data.urutan is number && data.urutan >= 0 && data.urutan <= 10000 &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidLembaga(data) {
+      return data.keys().hasAll(['nama', 'wilayahId', 'kategori', 'alamat', 'catatan', 'createdAt', 'updatedAt', 'createdBy']) &&
+        data.keys().hasOnly(['nama', 'wilayahId', 'kategori', 'alamat', 'catatan', 'createdAt', 'updatedAt', 'createdBy']) &&
+        data.nama is string && data.nama.size() >= 1 && data.nama.size() <= 160 &&
+        isValidId(data.wilayahId) &&
+        data.kategori in ['Masjid', 'Mushola/Musholla', 'TPQ', 'Yayasan', 'Lembaga Lainnya'] &&
+        data.alamat is string && data.alamat.size() <= 300 &&
+        data.catatan is string && data.catatan.size() <= 500 &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPersonel(data) {
+      return data.keys().hasAll(['kodeId', 'namaLengkap', 'gelar', 'noHp', 'catatan', 'createdAt', 'updatedAt', 'createdBy']) &&
+        data.keys().hasOnly(['kodeId', 'namaLengkap', 'gelar', 'noHp', 'catatan', 'createdAt', 'updatedAt', 'createdBy']) &&
+        data.kodeId is string && data.kodeId.size() >= 1 && data.kodeId.size() <= 32 && data.kodeId.matches('^[A-Za-z0-9_\\-]+$') &&
+        data.namaLengkap is string && data.namaLengkap.size() >= 1 && data.namaLengkap.size() <= 160 &&
+        data.gelar is string && data.gelar.size() <= 80 &&
+        data.noHp is string && data.noHp.size() <= 40 &&
+        data.catatan is string && data.catatan.size() <= 500 &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidKeanggotaan(data) {
+      return data.keys().hasAll(['personelId', 'lembagaId', 'wilayahId', 'jabatan', 'createdAt', 'updatedAt', 'createdBy']) &&
+        data.keys().hasOnly(['personelId', 'lembagaId', 'wilayahId', 'jabatan', 'createdAt', 'updatedAt', 'createdBy']) &&
+        isValidId(data.personelId) &&
+        isValidId(data.lembagaId) &&
+        isValidId(data.wilayahId) &&
+        data.jabatan in ['Ketua', 'Sekretaris', 'Bendahara', 'Anggota'] &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidKehadiran(data, personelId) {
+      return data.keys().hasAll(['personelId', 'hadir', 'tanggal', 'keterangan', 'updatedAt', 'updatedBy']) &&
+        data.keys().hasOnly(['personelId', 'hadir', 'tanggal', 'keterangan', 'updatedAt', 'updatedBy']) &&
+        data.personelId == personelId &&
+        isValidId(data.personelId) &&
+        data.hadir is bool &&
+        data.tanggal is string && data.tanggal.size() <= 32 &&
+        data.keterangan is string && data.keterangan.size() <= 500 &&
+        data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidBaiat(data, personelId) {
+      return data.keys().hasAll(['personelId', 'sudahBaiat', 'tanggal', 'keterangan', 'updatedAt', 'updatedBy']) &&
+        data.keys().hasOnly(['personelId', 'sudahBaiat', 'tanggal', 'keterangan', 'updatedAt', 'updatedBy']) &&
+        data.personelId == personelId &&
+        isValidId(data.personelId) &&
+        data.sudahBaiat is bool &&
+        data.tanggal is string && data.tanggal.size() <= 32 &&
+        data.keterangan is string && data.keterangan.size() <= 500 &&
+        data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAppUser(data) {
+      return data.keys().hasAll(['username', 'namaLengkap', 'email', 'role', 'wilayahIds', 'active', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['username', 'namaLengkap', 'email', 'role', 'wilayahIds', 'active', 'createdAt', 'updatedAt']) &&
+        data.username is string && data.username.size() >= 2 && data.username.size() <= 64 &&
+        data.namaLengkap is string && data.namaLengkap.size() >= 1 && data.namaLengkap.size() <= 120 &&
+        data.email is string && data.email.size() <= 160 &&
+        data.role in ['SUPER_ADMIN', 'OPERATOR_WILAYAH', 'VIEWER'] &&
+        data.wilayahIds is list && data.wilayahIds.size() <= 20 &&
+        (data.wilayahIds.size() == 0 || data.wilayahIds[0] is string) &&
+        data.active is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Centralized username+password accounts (hashes only, never plaintext)
+    function isValidAppAccount(data) {
+      return data.keys().hasAll(['username', 'namaLengkap', 'email', 'role', 'wilayahIds', 'active', 'passwordHash', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['username', 'namaLengkap', 'email', 'role', 'wilayahIds', 'active', 'passwordHash', 'createdAt', 'updatedAt']) &&
+        data.username is string && data.username.size() >= 2 && data.username.size() <= 64 &&
+        data.namaLengkap is string && data.namaLengkap.size() >= 1 && data.namaLengkap.size() <= 120 &&
+        data.email is string && data.email.size() <= 160 &&
+        data.role in ['SUPER_ADMIN', 'OPERATOR_WILAYAH', 'VIEWER'] &&
+        data.wilayahIds is list && data.wilayahIds.size() <= 20 &&
+        (data.wilayahIds.size() == 0 || data.wilayahIds[0] is string) &&
+        data.active is bool &&
+        data.passwordHash is string && data.passwordHash.size() >= 32 && data.passwordHash.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAktivitasLog(data) {
+      return data.keys().hasAll(['aktorNama', 'aktorRole', 'aksi', 'entitas', 'targetId', 'detail', 'createdAt', 'createdBy']) &&
+        data.keys().hasOnly(['aktorNama', 'aktorRole', 'aksi', 'entitas', 'targetId', 'detail', 'createdAt', 'createdBy']) &&
+        data.aktorNama is string && data.aktorNama.size() >= 1 && data.aktorNama.size() <= 120 &&
+        data.aktorRole is string && data.aktorRole.size() >= 1 && data.aktorRole.size() <= 40 &&
+        data.aksi is string && data.aksi.size() >= 1 && data.aksi.size() <= 80 &&
+        data.entitas is string && data.entitas.size() >= 1 && data.entitas.size() <= 60 &&
+        data.targetId is string && data.targetId.size() <= 128 &&
+        data.detail is string && data.detail.size() <= 500 &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidSettings(data) {
+      return data.keys().hasAll(['namaOrganisasi', 'alamatSekretariat', 'tahunHijriah', 'tahunMasehi', 'namaKetuaTanfidziyah', 'namaKetuaLazisnu', 'seeded', 'updatedAt', 'updatedBy']) &&
+        data.keys().hasOnly(['namaOrganisasi', 'alamatSekretariat', 'tahunHijriah', 'tahunMasehi', 'namaKetuaTanfidziyah', 'namaKetuaLazisnu', 'seeded', 'updatedAt', 'updatedBy']) &&
+        data.namaOrganisasi is string && data.namaOrganisasi.size() <= 160 &&
+        data.alamatSekretariat is string && data.alamatSekretariat.size() <= 300 &&
+        data.tahunHijriah is string && data.tahunHijriah.size() <= 32 &&
+        data.tahunMasehi is string && data.tahunMasehi.size() <= 32 &&
+        data.namaKetuaTanfidziyah is string && data.namaKetuaTanfidziyah.size() <= 120 &&
+        data.namaKetuaLazisnu is string && data.namaKetuaLazisnu.size() <= 120 &&
+        data.seeded is bool &&
+        data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 &&
+        data.updatedAt is timestamp;
+    }
+
+    // ---------- Admins Lookup Collection (read-only for client) ----------
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && isOwner(adminUid);
+      allow list, write: if false;
+    }
+
+    // ---------- Wilayah Collection (Super Admin Master Control) ----------
+    match /wilayah/{wilayahId} {
+      allow get: if isValidId(wilayahId) && canReadWorkspace();
+      allow list: if canReadWorkspace();
+      allow create: if isSuperAdmin() &&
+        isValidId(wilayahId) &&
+        isValidWilayah(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() &&
+        isValidId(wilayahId) &&
+        isValidWilayah(incoming()) &&
+        isSuperAdmin() &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['kode', 'nama', 'kategori', 'keterangan', 'urutan', 'updatedAt']);
+      allow delete: if isValidId(wilayahId) && isSuperAdmin();
+    }
+
+    // ---------- Lembaga Collection ----------
+    match /lembaga/{lembagaId} {
+      allow get: if isValidId(lembagaId) && canReadWorkspace();
+      allow list: if canReadWorkspace();
+      allow create: if isValidId(lembagaId) &&
+        isValidLembaga(incoming()) &&
+        canInputOperational() &&
+        (
+          exists(/databases/$(database)/documents/wilayah/$(incoming().wilayahId)) ||
+          existsAfter(/databases/$(database)/documents/wilayah/$(incoming().wilayahId))
+        ) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() &&
+        isValidId(lembagaId) &&
+        isValidLembaga(incoming()) &&
+        canInputOperational() &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['nama', 'wilayahId', 'kategori', 'alamat', 'catatan', 'updatedAt']);
+      allow delete: if isValidId(lembagaId) && isSuperAdmin();
+    }
+
+    // ---------- Personel Collection ----------
+    match /personel/{personelId} {
+      allow get: if isValidId(personelId) && canReadWorkspace();
+      allow list: if canReadWorkspace();
+      allow create: if isValidId(personelId) &&
+        isValidPersonel(incoming()) &&
+        canInputOperational() &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() &&
+        isValidId(personelId) &&
+        isValidPersonel(incoming()) &&
+        canInputOperational() &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['kodeId', 'namaLengkap', 'gelar', 'noHp', 'catatan', 'updatedAt']);
+      allow delete: if isValidId(personelId) && isSuperAdmin();
+    }
+
+    // ---------- Keanggotaan Lembaga Collection ----------
+    match /keanggotaan_lembaga/{keanggotaanId} {
+      allow get: if isValidId(keanggotaanId) && canReadWorkspace();
+      allow list: if canReadWorkspace();
+      allow create: if isValidId(keanggotaanId) &&
+        isValidKeanggotaan(incoming()) &&
+        canInputOperational() &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() &&
+        isValidId(keanggotaanId) &&
+        isValidKeanggotaan(incoming()) &&
+        canInputOperational() &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['personelId', 'lembagaId', 'wilayahId', 'jabatan', 'updatedAt']);
+      allow delete: if isValidId(keanggotaanId) && isSuperAdmin();
+    }
+
+    // ---------- Kehadiran Collection ----------
+    match /kehadiran/{personelId} {
+      allow get: if isValidId(personelId) && canReadWorkspace();
+      allow list: if canReadWorkspace();
+      allow create: if isValidId(personelId) &&
+        isValidKehadiran(incoming(), personelId) &&
+        canInputOperational() &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() &&
+        isValidId(personelId) &&
+        isValidKehadiran(incoming(), personelId) &&
+        canInputOperational() &&
+        incoming().personelId == existing().personelId &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['hadir', 'tanggal', 'keterangan', 'updatedAt', 'updatedBy']);
+      allow delete: if isValidId(personelId) && isSuperAdmin();
+    }
+
+    // ---------- Baiat Collection ----------
+    match /baiat/{personelId} {
+      allow get: if isValidId(personelId) && canReadWorkspace();
+      allow list: if canReadWorkspace();
+      allow create: if isValidId(personelId) &&
+        isValidBaiat(incoming(), personelId) &&
+        canInputOperational() &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() &&
+        isValidId(personelId) &&
+        isValidBaiat(incoming(), personelId) &&
+        canInputOperational() &&
+        incoming().personelId == existing().personelId &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['sudahBaiat', 'tanggal', 'keterangan', 'updatedAt', 'updatedBy']);
+      allow delete: if isValidId(personelId) && isSuperAdmin();
+    }
+
+    // ---------- Centralized App Accounts (username+password, managed ONLY by Super Admin) ----------
+    match /app_accounts/{accountId} {
+      allow get: if isValidId(accountId) && isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isSuperAdmin() &&
+        isValidId(accountId) &&
+        isValidAppAccount(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() &&
+        isValidId(accountId) &&
+        isValidAppAccount(incoming()) &&
+        isSuperAdmin() &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['username', 'namaLengkap', 'email', 'role', 'wilayahIds', 'active', 'passwordHash', 'updatedAt']);
+      allow delete: if isValidId(accountId) && isSuperAdmin();
+    }
+
+    // ---------- Google Users Collection (PII Isolated to owner or Super Admin) ----------
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isSuperAdmin());
+      allow list: if isSuperAdmin();
+      allow create: if isValidId(userId) &&
+        isValidAppUser(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          isSuperAdmin() ||
+          (
+            isVerified() &&
+            isOwner(userId) &&
+            incoming().email == request.auth.token.email &&
+            incoming().role == 'VIEWER' &&
+            incoming().active == true &&
+            incoming().wilayahIds.size() == 0
+          )
+        );
+      allow update: if isSignedIn() &&
+        isValidId(userId) &&
+        isValidAppUser(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isSuperAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['username', 'namaLengkap', 'email', 'role', 'wilayahIds', 'active', 'updatedAt'])
+          ) ||
+          (
+            isOwner(userId) &&
+            incoming().role == existing().role &&
+            incoming().active == existing().active &&
+            incoming().wilayahIds == existing().wilayahIds &&
+            incoming().email == existing().email &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['namaLengkap', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(userId) && isSuperAdmin();
+    }
+
+    // ---------- Aktivitas Log (Append-Only Audit Trail) ----------
+    match /aktivitas_log/{logId} {
+      allow get: if isValidId(logId) && canReadWorkspace();
+      allow list: if canReadWorkspace();
+      allow create: if isValidId(logId) &&
+        isValidAktivitasLog(incoming()) &&
+        canInputOperational() &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // ---------- Meta / Settings Collection (Super Admin Only) ----------
+    match /meta/{docId} {
+      allow get: if isValidId(docId) && canReadWorkspace();
+      allow list: if false;
+      allow create: if isValidId(docId) &&
+        isSuperAdmin() &&
+        isValidSettings(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() &&
+        isValidId(docId) &&
+        isSuperAdmin() &&
+        isValidSettings(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['namaOrganisasi', 'alamatSekretariat', 'tahunHijriah', 'tahunMasehi', 'namaKetuaTanfidziyah', 'namaKetuaLazisnu', 'seeded', 'updatedAt', 'updatedBy']);
+      allow delete: if false;
+    }
+  }
+}
