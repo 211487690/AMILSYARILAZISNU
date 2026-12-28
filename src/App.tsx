@@ -41,6 +41,7 @@ import {
   subscribeWorkspaceChanges,
   syncLocalDataToFirestore,
   updateBaiat,
+  updateKeanggotaan,
   updateKehadiran,
 } from './services/dataService';
 import { buildInitialToyomartoDataset } from './lib/initialToyomartoData';
@@ -482,6 +483,24 @@ function MainApp() {
     }
   };
 
+  const handleUpdateKeanggotaan = async (
+    keanggotaanId: string,
+    lembagaId: string,
+    wilayahId: string,
+    jabatan: JabatanType,
+    personelNama: string,
+  ) => {
+    if (!session) return;
+    try {
+      await updateKeanggotaan(session, keanggotaanId, { lembagaId, wilayahId, jabatan });
+      await loadDataForSession(session);
+      notify('success', `Jabatan ${personelNama} berhasil diubah menjadi ${jabatan}.`);
+    } catch (err) {
+      notify('error', formatActionError(err, 'Gagal memperbarui jabatan pengurus.'));
+      throw err;
+    }
+  };
+
   const handleRemoveKeanggotaan = async (keanggotaanId: string, detail: string) => {
     if (!session) return;
     if (keanggotaanId.startsWith('unlinked-')) return;
@@ -882,6 +901,10 @@ function MainApp() {
                   personelList={personelList}
                   onSave={handleSaveLembaga}
                   onDelete={handleDeleteLembaga}
+                  onUpdateKeanggotaan={handleUpdateKeanggotaan}
+                  onSavePersonel={handleSavePersonel}
+                  onLinkExisting={handleLinkExisting}
+                  onRemoveKeanggotaan={handleRemoveKeanggotaan}
                 />
               )}
               {activeMenu === 'pengurus' && (
