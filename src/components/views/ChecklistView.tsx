@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Check, ClipboardCheck, Search, ShieldCheck, UserCheck, X } from 'lucide-react';
+import { Camera, Check, ClipboardCheck, Search, ShieldCheck, UserCheck, X } from 'lucide-react';
 import { formatTanggalIndo, todayISO } from '../../lib/constants';
 import type {
   AuthSession,
@@ -7,6 +7,7 @@ import type {
   PersonelComputed,
   Wilayah,
 } from '../../types/models';
+import { SelfieCaptureModal, SelfiePreviewModal } from '../SelfieCaptureModal';
 import { AmilStatusBadge } from '../StatusBadge';
 
 export function ChecklistView({
@@ -23,7 +24,14 @@ export function ChecklistView({
   wilayah: Wilayah[];
   lembaga: Lembaga[];
   personelList: PersonelComputed[];
-  onSaveKehadiran: (personelId: string, nama: string, hadir: boolean, tanggal: string, ket: string) => Promise<void>;
+  onSaveKehadiran: (
+    personelId: string,
+    nama: string,
+    hadir: boolean,
+    tanggal: string,
+    ket: string,
+    selfieDataUrl?: string,
+  ) => Promise<void>;
   onSaveBaiat: (personelId: string, nama: string, sudahBaiat: boolean, tanggal: string, ket: string) => Promise<void>;
 }) {
   const isSuperAdmin = session.user.role === 'SUPER_ADMIN';
@@ -34,10 +42,18 @@ export function ChecklistView({
   const [filterLembaga, setFilterLembaga] = useState('ALL');
   const [tab, setTab] = useState<'ALL' | 'DONE' | 'PENDING'>('ALL');
   const [editingKet, setEditingKet] = useState<Record<string, string>>({});
+  const [selfieTarget, setSelfieTarget] = useState<PersonelComputed | null>(null);
+  const [previewSelfie, setPreviewSelfie] = useState<{
+    nama: string;
+    subtitle?: string;
+    tanggal?: string;
+    selfieDataUrl: string;
+  } | null>(null);
 
   useEffect(() => {
     setEditingKet({});
     setTab('ALL');
+    setSelfieTarget(null);
   }, [mode]);
 
   const canEditPersonel = (p: PersonelComputed) => {
@@ -100,7 +116,7 @@ export function ChecklistView({
 
   const subtitle =
     mode === 'kehadiran'
-      ? 'Tandai status hadir/belum hadir per individu pengurus beserta tanggal dan keterangan.'
+      ? 'Tandai status hadir/belum hadir per pengurus beserta tanggal, keterangan, dan foto presensi selfie 3×4.'
       : mode === 'baiat'
         ? 'Tandai pelaksanaan baiat per individu pengurus. Status Amil Syar\'i otomatis aktif bila sudah hadir dan sudah baiat.'
         : "Daftar seluruh pengurus yang telah memenuhi kedua syarat (Hadir = Ya dan Baiat = Ya).";
@@ -236,29 +252,54 @@ export function ChecklistView({
                   className="p-4 sm:p-5 hover:bg-stone-50/70 transition-colors flex flex-col lg:flex-row lg:items-center justify-between gap-4"
                 >
                   {/* Info Personel */}
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      <span className="font-mono text-xs text-stone-500">{p.kodeId}</span>
-                      <span className="text-base font-semibold text-[#14231C]">
-                        {p.namaLengkap}
-                        {p.gelar ? <span className="font-normal text-stone-500"> · {p.gelar}</span> : null}
-                      </span>
-                      <AmilStatusBadge status={p.status} compact />
-                    </div>
-                    <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-stone-600">
-                      {p.memberships.map((m) => (
-                        <span key={m.keanggotaanId}>
-                          {m.lembagaNama} ({m.jabatan}) · {m.wilayahKode}. {m.wilayahNama}
-                        </span>
-                      ))}
-                    </div>
-                    {mode === 'amil' && (
-                      <div className="mt-2 text-xs text-stone-500 flex flex-wrap gap-x-4 gap-y-1 tabular-nums">
-                        <span>Tgl Hadir: <strong className="text-[#14231C]">{formatTanggalIndo(p.kehadiran.tanggal)}</strong></span>
-                        <span>Tgl Baiat: <strong className="text-[#14231C]">{formatTanggalIndo(p.baiat.tanggal)}</strong></span>
-                        {p.noHp && <span>HP: <strong className="font-mono text-[#14231C]">{p.noHp}</strong></span>}
-                      </div>
+                  <div className="min-w-0 flex-1 flex items-start gap-3">
+                    {(mode === 'kehadiran' || mode === 'amil') && p.kehadiran.selfieDataUrl && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPreviewSelfie({
+                            nama: p.namaLengkap,
+                            subtitle: p.memberships[0]
+                              ? `${p.memberships[0].lembagaNama} (${p.memberships[0].jabatan})`
+                              : undefined,
+                            tanggal: p.kehadiran.tanggal,
+                            selfieDataUrl: p.kehadiran.selfieDataUrl!,
+                          })
+                        }
+                        title="Lihat foto selfie presensi"
+                        className="w-10 h-[53px] rounded-md overflow-hidden border border-emerald-200 shadow-sm shrink-0 bg-stone-100 hover:ring-2 hover:ring-[#064E3B]/40 transition-all"
+                      >
+                        <img
+                          src={p.kehadiran.selfieDataUrl}
+                          alt={`Selfie ${p.namaLengkap}`}
+                          className="w-full h-full object-cover"
+                        />
+                      </button>
                     )}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <span className="font-mono text-xs text-stone-500">{p.kodeId}</span>
+                        <span className="text-base font-semibold text-[#14231C]">
+                          {p.namaLengkap}
+                          {p.gelar ? <span className="font-normal text-stone-500"> · {p.gelar}</span> : null}
+                        </span>
+                        <AmilStatusBadge status={p.status} compact />
+                      </div>
+                      <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-stone-600">
+                        {p.memberships.map((m) => (
+                          <span key={m.keanggotaanId}>
+                            {m.lembagaNama} ({m.jabatan}) · {m.wilayahKode}. {m.wilayahNama}
+                          </span>
+                        ))}
+                      </div>
+                      {mode === 'amil' && (
+                        <div className="mt-2 text-xs text-stone-500 flex flex-wrap gap-x-4 gap-y-1 tabular-nums">
+                          <span>Tgl Hadir: <strong className="text-[#14231C]">{formatTanggalIndo(p.kehadiran.tanggal)}</strong></span>
+                          <span>Tgl Baiat: <strong className="text-[#14231C]">{formatTanggalIndo(p.baiat.tanggal)}</strong></span>
+                          {p.noHp && <span>HP: <strong className="font-mono text-[#14231C]">{p.noHp}</strong></span>}
+                        </div>
+                      )}
+                    </div>
                   </div>
 
                   {/* Action Controls (Comfortable touch targets for mobile) */}
@@ -309,6 +350,22 @@ export function ChecklistView({
                           <X className="w-3.5 h-3.5" />
                           {mode === 'kehadiran' ? 'Belum Hadir' : 'Belum Baiat'}
                         </button>
+                        {mode === 'kehadiran' && (
+                          <button
+                            type="button"
+                            disabled={!editable}
+                            onClick={() => setSelfieTarget(p)}
+                            title={p.kehadiran.selfieDataUrl ? 'Ubah foto selfie presensi' : 'Ambil foto selfie presensi 3×4'}
+                            className={`min-h-[40px] px-3 py-2 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 border transition-colors whitespace-nowrap disabled:opacity-50 ${
+                              p.kehadiran.selfieDataUrl
+                                ? 'bg-emerald-50 text-[#064E3B] border-emerald-300 hover:bg-emerald-100'
+                                : 'bg-white text-[#064E3B] border-[#064E3B]/40 hover:bg-emerald-50'
+                            }`}
+                          >
+                            <Camera className="w-3.5 h-3.5" />
+                            {p.kehadiran.selfieDataUrl ? 'Ubah Selfie' : 'Selfie'}
+                          </button>
+                        )}
                       </div>
 
                       <input
@@ -350,6 +407,39 @@ export function ChecklistView({
           </div>
         )}
       </div>
+
+      <SelfieCaptureModal
+        open={Boolean(selfieTarget)}
+        personelNama={selfieTarget?.namaLengkap || ''}
+        subtitle={
+          selfieTarget?.memberships[0]
+            ? `${selfieTarget.memberships[0].lembagaNama} (${selfieTarget.memberships[0].jabatan}) · Rasio 3×4 hemat penyimpanan`
+            : undefined
+        }
+        initialDate={selfieTarget?.kehadiran.tanggal || todayISO()}
+        initialSelfie={selfieTarget?.kehadiran.selfieDataUrl}
+        onClose={() => setSelfieTarget(null)}
+        onSave={async ({ tanggal, selfieDataUrl }) => {
+          if (!selfieTarget) return;
+          const ketDraft =
+            editingKet[selfieTarget.id] !== undefined
+              ? editingKet[selfieTarget.id]
+              : selfieTarget.kehadiran.keterangan;
+          await onSaveKehadiran(
+            selfieTarget.id,
+            selfieTarget.namaLengkap,
+            selfieDataUrl ? true : selfieTarget.kehadiran.hadir,
+            tanggal,
+            ketDraft,
+            selfieDataUrl,
+          );
+        }}
+      />
+
+      <SelfiePreviewModal
+        target={previewSelfie}
+        onClose={() => setPreviewSelfie(null)}
+      />
     </div>
   );
 }

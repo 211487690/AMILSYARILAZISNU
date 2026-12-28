@@ -8,6 +8,7 @@ import type {
   Wilayah,
 } from '../../types/models';
 import { exportRowsToExcel, exportRowsToPdf } from '../../utils/exportUtils';
+import { SelfiePreviewModal } from '../SelfieCaptureModal';
 import { AmilStatusBadge } from '../StatusBadge';
 
 type QuickReportMode = 'ALL' | 'AMIL' | 'BELUM_BAIAT' | 'BELUM_HADIR' | 'BELUM_LENGKAP';
@@ -28,6 +29,12 @@ export function RekapLaporanView({
   const [filterWilayah, setFilterWilayah] = useState('ALL');
   const [filterLembaga, setFilterLembaga] = useState('ALL');
   const [reportMode, setReportMode] = useState<QuickReportMode>('ALL');
+  const [previewSelfie, setPreviewSelfie] = useState<{
+    nama: string;
+    subtitle?: string;
+    tanggal?: string;
+    selfieDataUrl: string;
+  } | null>(null);
 
   const filteredLembaga = useMemo(() => {
     if (filterWilayah === 'ALL') return lembaga;
@@ -260,6 +267,7 @@ export function RekapLaporanView({
             <thead className="bg-[#064E3B] text-white text-xs font-semibold">
               <tr>
                 <th className="px-3.5 py-3 w-12 text-center">No</th>
+                <th className="px-2.5 py-3 w-14 text-center">Foto</th>
                 <th className="px-3.5 py-3">Nama Pengurus</th>
                 <th className="px-3.5 py-3">Wilayah</th>
                 <th className="px-3.5 py-3">Lembaga</th>
@@ -272,7 +280,7 @@ export function RekapLaporanView({
             <tbody className="divide-y divide-stone-100">
               {filteredRows.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-4 py-12 text-center text-stone-500">
+                  <td colSpan={9} className="px-4 py-12 text-center text-stone-500">
                     Tidak ada data yang cocok dengan filter laporan saat ini.
                   </td>
                 </tr>
@@ -280,6 +288,31 @@ export function RekapLaporanView({
                 filteredRows.map((r, idx) => (
                   <tr key={r.keanggotaanId} className="hover:bg-stone-50/70">
                     <td className="px-3.5 py-2.5 text-center tabular-nums text-stone-600">{idx + 1}</td>
+                    <td className="px-2 py-2 text-center">
+                      {r.kehadiran.selfieDataUrl ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPreviewSelfie({
+                              nama: r.namaLengkap,
+                              subtitle: `${r.lembagaNama} (${r.jabatan})`,
+                              tanggal: r.kehadiran.tanggal,
+                              selfieDataUrl: r.kehadiran.selfieDataUrl!,
+                            })
+                          }
+                          title="Klik untuk memperbesar"
+                          className="inline-block w-9 h-12 rounded-sm overflow-hidden border border-stone-300 bg-stone-100 align-middle"
+                        >
+                          <img
+                            src={r.kehadiran.selfieDataUrl}
+                            alt={`Foto ${r.namaLengkap}`}
+                            className="w-full h-full object-cover"
+                          />
+                        </button>
+                      ) : (
+                        <span className="text-xs text-stone-300">-</span>
+                      )}
+                    </td>
                     <td className="px-3.5 py-2.5 font-medium text-[#14231C]">
                       {r.namaLengkap}
                       {r.gelar ? <span className="text-stone-500 font-normal"> ({r.gelar})</span> : null}
@@ -340,6 +373,11 @@ export function RekapLaporanView({
           <p className="text-[10px] text-stone-400 text-center mt-6">{FOOTNOTE_TEXT}</p>
         </div>
       </div>
+
+      <SelfiePreviewModal
+        target={previewSelfie}
+        onClose={() => setPreviewSelfie(null)}
+      />
     </div>
   );
 }

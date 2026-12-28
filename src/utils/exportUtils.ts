@@ -16,6 +16,7 @@ export interface ExportRow {
   'No. HP': string;
   Kehadiran: string;
   'Tgl Hadir': string;
+  'Foto Selfie': string;
   'Ket. Kehadiran': string;
   Baiat: string;
   'Tgl Baiat': string;
@@ -36,6 +37,7 @@ export function mapRowsForExport(rows: MembershipRow[]): ExportRow[] {
     'No. HP': r.noHp,
     Kehadiran: r.kehadiran.hadir ? 'Hadir' : 'Belum Hadir',
     'Tgl Hadir': r.kehadiran.tanggal ? formatTanggalIndo(r.kehadiran.tanggal) : '-',
+    'Foto Selfie': r.kehadiran.selfieDataUrl ? 'Ada' : '-',
     'Ket. Kehadiran': r.kehadiran.keterangan || '',
     Baiat: r.baiat.sudahBaiat ? 'Sudah Baiat' : 'Belum Baiat',
     'Tgl Baiat': r.baiat.tanggal ? formatTanggalIndo(r.baiat.tanggal) : '-',
@@ -59,6 +61,7 @@ export function exportRowsToExcel(rows: MembershipRow[], filename = 'rekap-amil-
     { wch: 16 },
     { wch: 13 },
     { wch: 14 },
+    { wch: 12 },
     { wch: 20 },
     { wch: 13 },
     { wch: 14 },
@@ -269,8 +272,11 @@ export async function exportRowsToPdf(
   doc.text(settings.namaOrganisasi || 'UPZIS / LAZISNU Ranting Desa Toyomarto', textX, 17);
   doc.text(`${subtitle}  |  Tahun ${settings.tahunHijriah} / ${settings.tahunMasehi}`, textX, 22);
 
+  const hasAnySelfie = rows.some((r) => Boolean(r.kehadiran.selfieDataUrl));
+
   const tableRows = rows.map((r, i) => [
     String(i + 1),
+    r.kehadiran.selfieDataUrl ? '' : '-',
     r.kodeId,
     r.gelar ? `${r.namaLengkap} (${r.gelar})` : r.namaLengkap,
     `${r.wilayahKode}. ${r.wilayahNama}`,
@@ -283,34 +289,40 @@ export async function exportRowsToPdf(
 
   autoTable(doc, {
     startY: 32,
-    head: [['No', 'ID', 'Nama Pengurus', 'Wilayah', 'Lembaga', 'Jabatan', 'Kehadiran', 'Baiat', "Status Amil Syar'i"]],
+    head: [['No', 'Foto', 'ID', 'Nama Pengurus', 'Wilayah', 'Lembaga', 'Jabatan', 'Kehadiran', 'Baiat', "Status Amil Syar'i"]],
     body: tableRows,
     styles: {
-      fontSize: 8,
-      cellPadding: 2.5,
+      fontSize: 7.8,
+      cellPadding: 2.2,
+      valign: 'middle',
       textColor: [20, 35, 28],
     },
     headStyles: {
       fillColor: [6, 78, 59],
       textColor: [255, 255, 255],
       fontStyle: 'bold',
+      halign: 'center',
     },
     alternateRowStyles: {
       fillColor: [246, 247, 245],
     },
+    bodyStyles: hasAnySelfie
+      ? { minCellHeight: 19 }
+      : undefined,
     columnStyles: {
-      0: { cellWidth: 10, halign: 'center' },
-      1: { cellWidth: 19 },
-      2: { cellWidth: 42 },
-      3: { cellWidth: 36 },
-      4: { cellWidth: 40 },
-      5: { cellWidth: 22 },
-      6: { cellWidth: 26 },
-      7: { cellWidth: 26 },
-      8: { cellWidth: 48 },
+      0: { cellWidth: 9, halign: 'center' },
+      1: { cellWidth: 16, halign: 'center' },
+      2: { cellWidth: 18 },
+      3: { cellWidth: 39 },
+      4: { cellWidth: 33 },
+      5: { cellWidth: 37 },
+      6: { cellWidth: 21 },
+      7: { cellWidth: 25 },
+      8: { cellWidth: 25 },
+      9: { cellWidth: 46 },
     },
     didParseCell(data) {
-      if (data.section === 'body' && data.column.index === 8) {
+      if (data.section === 'body' && data.column.index === 9) {
         const val = String(data.cell.raw || '');
         if (val === "AMIL SYAR'I") {
           data.cell.styles.textColor = [6, 78, 59];
@@ -321,6 +333,26 @@ export async function exportRowsToPdf(
           data.cell.styles.textColor = [29, 78, 216];
         } else {
           data.cell.styles.textColor = [185, 28, 28];
+        }
+      }
+    },
+    didDrawCell(data) {
+      if (data.section === 'body' && data.column.index === 1) {
+        const row = rows[data.row.index];
+        const selfie = row?.kehadiran?.selfieDataUrl;
+        if (selfie && selfie.startsWith('data:image/jpeg;base64,')) {
+          const imgW = 12; // exact 3:4 portrait proportion
+          const imgH = 16;
+          const x = data.cell.x + (data.cell.width - imgW) / 2;
+          const y = data.cell.y + (data.cell.height - imgH) / 2;
+          try {
+            doc.setDrawColor(214, 211, 209);
+            doc.setLineWidth(0.2);
+            doc.rect(x - 0.3, y - 0.3, imgW + 0.6, imgH + 0.6);
+            doc.addImage(selfie, 'JPEG', x, y, imgW, imgH);
+          } catch {
+            // Skip invalid image safely so PDF export never fails
+          }
         }
       }
     },

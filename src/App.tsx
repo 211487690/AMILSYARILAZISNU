@@ -530,9 +530,11 @@ function MainApp() {
     hadir: boolean,
     tanggal: string,
     ket: string,
+    selfieDataUrl?: string,
   ) => {
     if (!session) return;
     setData((prev) => {
+      const prevSelfie = prev.kehadiran[personelId]?.selfieDataUrl || '';
       const next = {
         ...prev,
         kehadiran: {
@@ -542,6 +544,7 @@ function MainApp() {
             hadir,
             tanggal,
             keterangan: ket,
+            selfieDataUrl: selfieDataUrl !== undefined ? selfieDataUrl : prevSelfie,
           },
         },
       };
@@ -549,12 +552,18 @@ function MainApp() {
       return next;
     });
     try {
-      await updateKehadiran(session, personelId, nama, hadir, tanggal, ket);
+      await updateKehadiran(session, personelId, nama, hadir, tanggal, ket, selfieDataUrl);
       const baiatStatus = dataRef.current.baiat[personelId]?.sudahBaiat || false;
       const newStatus = computeAmilStatus(hadir, baiatStatus);
+      const selfieNote =
+        selfieDataUrl === ''
+          ? ' · Foto dihapus'
+          : selfieDataUrl
+            ? ' · Foto selfie tersimpan'
+            : '';
       notify(
         'success',
-        `${nama}: ${hadir ? 'Hadir' : 'Belum Hadir'} · Status: ${newStatus}`,
+        `${nama}: ${hadir ? 'Hadir' : 'Belum Hadir'}${selfieNote} · Status: ${newStatus}`,
       );
     } catch (err) {
       await loadDataForSession(session);

@@ -197,6 +197,12 @@
           "type": "string",
           "maxLength": 500
         },
+        "selfieDataUrl": {
+          "type": "string",
+          "maxLength": 24000,
+          "pattern": "^(|data:image/jpeg;base64,[A-Za-z0-9+/=]+)$",
+          "description": "Foto selfie presensi terkompresi rasio 3x4 (120x160 JPEG) ukuran sangat kecil."
+        },
         "updatedAt": {
           "type": "string",
           "format": "date-time"

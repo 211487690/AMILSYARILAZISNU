@@ -196,6 +196,7 @@ export async function fetchAllWorkspaceData(session: AuthSession): Promise<Works
       hadir: Boolean(x.hadir),
       tanggal: String(x.tanggal || ''),
       keterangan: String(x.keterangan || ''),
+      selfieDataUrl: typeof x.selfieDataUrl === 'string' ? x.selfieDataUrl : '',
       updatedAt: tsToIso(x.updatedAt),
       updatedBy: String(x.updatedBy || ''),
     };
@@ -467,13 +468,22 @@ export async function syncLocalDataToFirestore(
     const checklistOps: BatchOp[] = [];
     Object.entries(sourceData.kehadiran).forEach(([pid, r]) => {
       const id = sanitizeId(pid);
-      const mutable = {
+      const validSelfie =
+        typeof r.selfieDataUrl === 'string' &&
+        r.selfieDataUrl.length <= 24000 &&
+        (r.selfieDataUrl === '' || /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(r.selfieDataUrl))
+          ? r.selfieDataUrl
+          : undefined;
+      const mutable: Record<string, unknown> = {
         hadir: Boolean(r.hadir),
         tanggal: clampStr(r.tanggal, 32),
         keterangan: clampStr(r.keterangan, 500),
         updatedAt: serverTimestamp(),
         updatedBy: uid,
       };
+      if (validSelfie !== undefined) {
+        mutable.selfieDataUrl = validSelfie;
+      }
       if (existingKehadiran.has(id)) {
         checklistOps.push({ type: 'update', ref: doc(db, 'kehadiran', id), data: mutable });
       } else {
@@ -948,8 +958,18 @@ export async function updateKehadiran(
   hadir: boolean,
   tanggal: string,
   keterangan: string,
+  selfieDataUrl?: string,
 ): Promise<void> {
   const id = sanitizeId(personelId);
+  const sanitizedSelfie =
+    selfieDataUrl === undefined
+      ? undefined
+      : selfieDataUrl === '' ||
+          (selfieDataUrl.length <= 24000 &&
+            /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(selfieDataUrl))
+        ? selfieDataUrl
+        : '';
+
   const payload = {
     personelId: id,
     hadir: Boolean(hadir),
@@ -961,19 +981,22 @@ export async function updateKehadiran(
     try {
       const ref = doc(db, 'kehadiran', id);
       const snap = await getDoc(ref);
+      const fields: Record<string, unknown> = {
+        hadir: payload.hadir,
+        tanggal: payload.tanggal,
+        keterangan: payload.keterangan,
+        updatedAt: serverTimestamp(),
+        updatedBy: session.firebaseUid,
+      };
+      if (sanitizedSelfie !== undefined) {
+        fields.selfieDataUrl = sanitizedSelfie;
+      }
       if (snap.exists()) {
-        await updateDoc(ref, {
-          hadir: payload.hadir,
-          tanggal: payload.tanggal,
-          keterangan: payload.keterangan,
-          updatedAt: serverTimestamp(),
-          updatedBy: session.firebaseUid,
-        });
+        await updateDoc(ref, fields);
       } else {
         await setDoc(ref, {
-          ...payload,
-          updatedAt: serverTimestamp(),
-          updatedBy: session.firebaseUid,
+          personelId: id,
+          ...fields,
         });
       }
     } catch (err) {
@@ -981,8 +1004,10 @@ export async function updateKehadiran(
     }
   } else {
     const data = loadLocalWorkspaceData();
+    const prevSelfie = data.kehadiran[id]?.selfieDataUrl || '';
     data.kehadiran[id] = {
       ...payload,
+      selfieDataUrl: sanitizedSelfie !== undefined ? sanitizedSelfie : prevSelfie,
       updatedAt: new Date().toISOString(),
       updatedBy: session.user.id,
     };
@@ -993,7 +1018,7 @@ export async function updateKehadiran(
     'KEHADIRAN',
     'kehadiran',
     id,
-    `${personelNama}: ${hadir ? 'Hadir' : 'Belum Hadir'}${tanggal ? ` (${tanggal})` : ''}`,
+    `${personelNama}: ${hadir ? 'Hadir' : 'Belum Hadir'}${sanitizedSelfie ? ' (dengan foto selfie)' : ''}${tanggal ? ` (${tanggal})` : ''}`,
   );
 }
 

@@ -69,6 +69,7 @@ export interface KehadiranRecord {
   hadir: boolean;
   tanggal: string;
   keterangan: string;
+  selfieDataUrl?: string;
   updatedAt?: string;
   updatedBy?: string;
 }

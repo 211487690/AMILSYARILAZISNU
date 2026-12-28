@@ -99,12 +99,17 @@ service cloud.firestore {
 
     function isValidKehadiran(data, personelId) {
       return data.keys().hasAll(['personelId', 'hadir', 'tanggal', 'keterangan', 'updatedAt', 'updatedBy']) &&
-        data.keys().hasOnly(['personelId', 'hadir', 'tanggal', 'keterangan', 'updatedAt', 'updatedBy']) &&
+        data.keys().hasOnly(['personelId', 'hadir', 'tanggal', 'keterangan', 'selfieDataUrl', 'updatedAt', 'updatedBy']) &&
         data.personelId == personelId &&
         isValidId(data.personelId) &&
         data.hadir is bool &&
         data.tanggal is string && data.tanggal.size() <= 32 &&
         data.keterangan is string && data.keterangan.size() <= 500 &&
+        (!('selfieDataUrl' in data) || (
+          data.selfieDataUrl is string &&
+          data.selfieDataUrl.size() <= 24000 &&
+          (data.selfieDataUrl == '' || data.selfieDataUrl.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$'))
+        )) &&
         data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 &&
         data.updatedAt is timestamp;
     }
@@ -288,7 +293,7 @@ service cloud.firestore {
         incoming().personelId == existing().personelId &&
         incoming().updatedBy == request.auth.uid &&
         incoming().updatedAt == request.time &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['hadir', 'tanggal', 'keterangan', 'updatedAt', 'updatedBy']);
+        incoming().diff(existing()).affectedKeys().hasOnly(['hadir', 'tanggal', 'keterangan', 'selfieDataUrl', 'updatedAt', 'updatedBy']);
       allow delete: if isValidId(personelId) && isSuperAdmin();
     }
 

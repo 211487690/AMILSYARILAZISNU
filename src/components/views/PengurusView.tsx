@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import {
+  Camera,
   Download,
   Link2,
   Pencil,
@@ -26,6 +27,7 @@ import {
   parseExcelImportFile,
   type ParsedImportRow,
 } from '../../utils/exportUtils';
+import { SelfieCaptureModal, SelfiePreviewModal } from '../SelfieCaptureModal';
 import { AmilStatusBadge, ConfirmModal, ModalShell } from '../StatusBadge';
 
 export function PengurusView({
@@ -69,7 +71,14 @@ export function PengurusView({
   ) => Promise<void>;
   onRemoveKeanggotaan: (keanggotaanId: string, detail: string) => Promise<void>;
   onRemovePersonel: (personelId: string, nama: string) => Promise<void>;
-  onToggleKehadiran: (personelId: string, nama: string, hadir: boolean, tanggal: string, ket: string) => Promise<void>;
+  onToggleKehadiran: (
+    personelId: string,
+    nama: string,
+    hadir: boolean,
+    tanggal: string,
+    ket: string,
+    selfieDataUrl?: string,
+  ) => Promise<void>;
   onToggleBaiat: (personelId: string, nama: string, sudahBaiat: boolean, tanggal: string, ket: string) => Promise<void>;
   onImportExcel: (parsed: ParsedImportRow[]) => Promise<void>;
 }) {
@@ -90,6 +99,13 @@ export function PengurusView({
   const [deleteTarget, setDeleteTarget] = useState<MembershipRow | null>(null);
   const [deleteMode, setDeleteMode] = useState<'keanggotaan' | 'personel'>('keanggotaan');
   const [saving, setSaving] = useState(false);
+  const [selfieRow, setSelfieRow] = useState<MembershipRow | null>(null);
+  const [previewSelfie, setPreviewSelfie] = useState<{
+    nama: string;
+    subtitle?: string;
+    tanggal?: string;
+    selfieDataUrl: string;
+  } | null>(null);
 
   // Add/Edit Personel Form
   const [kodeId, setKodeId] = useState('');
@@ -494,6 +510,39 @@ export function PengurusView({
                               className="w-full px-2 py-1 text-[11px] border border-stone-200 rounded bg-white text-stone-700"
                             />
                           )}
+                          <div className="flex items-center gap-2 flex-wrap">
+                            {r.kehadiran.selfieDataUrl && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setPreviewSelfie({
+                                    nama: r.namaLengkap,
+                                    subtitle: `${r.lembagaNama} (${r.jabatan})`,
+                                    tanggal: r.kehadiran.tanggal,
+                                    selfieDataUrl: r.kehadiran.selfieDataUrl!,
+                                  })
+                                }
+                                title="Lihat foto selfie presensi"
+                                className="w-7 h-9 rounded overflow-hidden border border-emerald-200 shrink-0 bg-stone-100 hover:ring-2 hover:ring-[#064E3B]/40"
+                              >
+                                <img
+                                  src={r.kehadiran.selfieDataUrl}
+                                  alt={`Selfie ${r.namaLengkap}`}
+                                  className="w-full h-full object-cover"
+                                />
+                              </button>
+                            )}
+                            {rowEditable && (
+                              <button
+                                type="button"
+                                onClick={() => setSelfieRow(r)}
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium border border-emerald-200 text-[#064E3B] bg-emerald-50/70 hover:bg-emerald-100"
+                              >
+                                <Camera className="w-3 h-3" />
+                                {r.kehadiran.selfieDataUrl ? 'Ubah' : 'Selfie'}
+                              </button>
+                            )}
+                          </div>
                           {r.kehadiran.keterangan && (
                             <p className="text-[11px] text-stone-500 truncate max-w-[190px]">
                               {r.kehadiran.keterangan}
@@ -843,6 +892,33 @@ export function PengurusView({
           }
           setDeleteTarget(null);
         }}
+      />
+
+      <SelfieCaptureModal
+        open={Boolean(selfieRow)}
+        personelNama={selfieRow?.namaLengkap || ''}
+        subtitle={
+          selfieRow ? `${selfieRow.lembagaNama} (${selfieRow.jabatan}) · Rasio 3×4 hemat penyimpanan` : undefined
+        }
+        initialDate={selfieRow?.kehadiran.tanggal || todayISO()}
+        initialSelfie={selfieRow?.kehadiran.selfieDataUrl}
+        onClose={() => setSelfieRow(null)}
+        onSave={async ({ tanggal, selfieDataUrl }) => {
+          if (!selfieRow) return;
+          await onToggleKehadiran(
+            selfieRow.personelId,
+            selfieRow.namaLengkap,
+            selfieDataUrl ? true : selfieRow.kehadiran.hadir,
+            tanggal,
+            selfieRow.kehadiran.keterangan,
+            selfieDataUrl,
+          );
+        }}
+      />
+
+      <SelfiePreviewModal
+        target={previewSelfie}
+        onClose={() => setPreviewSelfie(null)}
       />
     </div>
   );
