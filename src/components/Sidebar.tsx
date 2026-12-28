@@ -105,13 +105,17 @@ export function Sidebar({
                 onSelectMenu(item.key);
                 onCloseMobile();
               }}
-              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm transition-colors whitespace-nowrap ${
+              className={`group w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm transition-all duration-200 whitespace-nowrap ${
                 active
-                  ? 'bg-[#D4AF37]/20 text-white font-semibold border border-[#D4AF37]/40'
-                  : 'text-emerald-100/85 hover:bg-white/10 hover:text-white font-medium border border-transparent'
+                  ? 'bg-[#D4AF37]/20 text-white font-semibold border border-[#D4AF37]/40 translate-x-0.5 shadow-sm'
+                  : 'text-emerald-100/85 hover:bg-white/10 hover:text-white hover:translate-x-1 font-medium border border-transparent'
               }`}
             >
-              <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#D4AF37]' : 'text-emerald-200/80'}`} />
+              <Icon
+                className={`w-4 h-4 shrink-0 transition-transform duration-200 group-hover:scale-110 ${
+                  active ? 'text-[#D4AF37]' : 'text-emerald-200/80'
+                }`}
+              />
               <span className="truncate">{item.label}</span>
             </button>
           );

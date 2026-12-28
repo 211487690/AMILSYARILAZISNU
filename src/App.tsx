@@ -3,6 +3,7 @@ import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
 import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { Cloud, Menu, RefreshCw } from 'lucide-react';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { LoadingSplash } from './components/LoadingSplash';
 import { LoginPage } from './components/LoginPage';
 import { Sidebar } from './components/Sidebar';
 import { ToastContainer } from './components/StatusBadge';
@@ -81,6 +82,8 @@ const MENU_TITLE: Record<ActiveMenuKey, string> = {
 
 function MainApp() {
   const [authReady, setAuthReady] = useState(false);
+  const [landingSplashDone, setLandingSplashDone] = useState(false);
+  const [postLoginSplash, setPostLoginSplash] = useState(false);
   const [session, setSession] = useState<AuthSession | null>(null);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [activeMenu, setActiveMenu] = useState<ActiveMenuKey>('dashboard');
@@ -92,6 +95,7 @@ function MainApp() {
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const mainScrollRef = useRef<HTMLDivElement>(null);
   const dataRef = useRef<WorkspaceSnapshotData>(data);
+  const pendingGoogleSplashRef = useRef(false);
 
   useEffect(() => {
     dataRef.current = data;
@@ -188,6 +192,10 @@ function MainApp() {
           firebaseUid: fbUser.uid,
         };
         setSession(fbSession);
+        if (pendingGoogleSplashRef.current) {
+          pendingGoogleSplashRef.current = false;
+          setPostLoginSplash(true);
+        }
         await loadDataForSession(fbSession, role === 'SUPER_ADMIN');
       }
       setAuthReady(true);
@@ -210,16 +218,19 @@ function MainApp() {
   const handleLocalLogin = async (localSession: AuthSession) => {
     setSession(localSession);
     setActiveMenu('dashboard');
+    setPostLoginSplash(true);
     await loadDataForSession(localSession, false);
     notify('success', `Selamat datang, ${localSession.user.namaLengkap}.`);
   };
 
   const handleGoogleLogin = async () => {
     setGoogleLoading(true);
+    pendingGoogleSplashRef.current = true;
     try {
       await signInWithPopup(auth, googleProvider);
       notify('success', 'Berhasil terhubung ke akun Google dan Cloud Firestore.');
     } catch (err) {
+      pendingGoogleSplashRef.current = false;
       const code = (err as { code?: string })?.code;
       if (code === 'auth/popup-closed-by-user') {
         notify('info', 'Login Google dibatalkan.');
@@ -236,6 +247,7 @@ function MainApp() {
       await signOut(auth).catch(() => {});
     }
     setSession(null);
+    setPostLoginSplash(false);
     setData(createEmptyWorkspaceData(false));
     setActiveMenu('dashboard');
     notify('info', 'Anda telah keluar dari sistem.');
@@ -771,19 +783,15 @@ function MainApp() {
 
   const activeLogoSrc = logoVersion >= 0 ? (getCustomLogoUrl() || BRAND_SEAL_PATH) : BRAND_SEAL_PATH;
 
-  if (!authReady) {
+  if (!landingSplashDone) {
     return (
-      <div className="min-h-screen bg-[#F6F7F5] flex items-center justify-center p-6">
-        <div className="text-center">
-          <img
-            src={activeLogoSrc}
-            alt="Logo LAZISNU Toyomarto"
-            className="h-14 w-auto mx-auto mb-4 object-contain"
-          />
-          <div className="w-7 h-7 border-2 border-[#064E3B] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-sm text-stone-600">Memuat Manajemen Baiat Amil Syar&apos;i...</p>
-        </div>
-      </div>
+      <LoadingSplash
+        variant="landing"
+        logoSrc={activeLogoSrc}
+        ready={authReady}
+        durationMs={3600}
+        onComplete={() => setLandingSplashDone(true)}
+      />
     );
   }
 
@@ -797,6 +805,19 @@ function MainApp() {
         />
         <ToastContainer toasts={toasts} onDismiss={dismissToast} />
       </>
+    );
+  }
+
+  if (postLoginSplash) {
+    return (
+      <LoadingSplash
+        variant="post-login"
+        logoSrc={activeLogoSrc}
+        userName={session.user.namaLengkap}
+        ready={!loadingData}
+        durationMs={4000}
+        onComplete={() => setPostLoginSplash(false)}
+      />
     );
   }
 
@@ -849,6 +870,7 @@ function MainApp() {
               </button>
             ) : (
               <span className="hidden sm:inline-flex items-center gap-1.5 text-xs text-[#064E3B] font-medium whitespace-nowrap">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                 <Cloud className="w-3.5 h-3.5" />
                 Cloud Firestore
               </span>
@@ -881,7 +903,7 @@ function MainApp() {
               Menyinkronkan data dari database...
             </div>
           ) : (
-            <>
+            <div key={activeMenu} className="anim-page">
               {activeMenu === 'dashboard' && (
                 <DashboardView
                   wilayah={data.wilayah}
@@ -998,7 +1020,7 @@ function MainApp() {
                   onNotify={notify}
                 />
               )}
-            </>
+            </div>
           )}
           </main>
         </div>

@@ -119,7 +119,7 @@ export function LoginPage({
             alt="Ilustrasi modern penuh Baiat Amil Syar'i zakat fitrah dan zakat mal"
             referrerPolicy="no-referrer"
             onError={() => setImgFailed(true)}
-            className="absolute inset-0 w-full h-full object-cover object-center"
+            className="absolute inset-0 w-full h-full object-cover object-center anim-kenburns"
           />
         ) : (
           <div className="absolute inset-0 bg-gradient-to-br from-[#064E3B] via-[#0F766E] to-[#022C22]" />
@@ -129,8 +129,8 @@ export function LoginPage({
         <div className="absolute inset-0 bg-gradient-to-t from-[#022118]/80 via-transparent to-[#022118]/18 pointer-events-none" />
 
         {/* Header Brand on Illustration */}
-        <div className="relative z-10 p-6 sm:p-10 flex flex-wrap items-center gap-4">
-          <div className="rounded-xl overflow-hidden border border-white/70 bg-white/95 shrink-0 flex items-center justify-center px-3.5 py-2 shadow-sm">
+        <div className="relative z-10 p-6 sm:p-10 flex flex-wrap items-center gap-4 anim-fade-up stagger-1">
+          <div className="rounded-xl overflow-hidden border border-white/70 bg-white/95 shrink-0 flex items-center justify-center px-3.5 py-2 shadow-sm anim-float">
             {!sealFailed ? (
               <img
                 src={logoUrl}
@@ -157,18 +157,18 @@ export function LoginPage({
 
         {/* Bottom Narrative */}
         <div className="relative z-10 p-6 sm:p-10 lg:p-12 max-w-2xl">
-          <div className="h-1 w-12 rounded-full bg-[#F5B942] mb-4" />
+          <div className="h-1 w-12 rounded-full bg-[#F5B942] mb-4 anim-fade-up stagger-2" />
           <h1
-            className="text-2xl sm:text-3xl xl:text-[38px] font-bold text-white leading-[1.18] tracking-tight drop-shadow-sm"
+            className="text-2xl sm:text-3xl xl:text-[38px] font-bold text-white leading-[1.18] tracking-tight drop-shadow-sm anim-fade-up stagger-3"
             style={{ textWrap: 'balance' }}
           >
             Manajemen Baiat Amil Syar&apos;i LAZISNU Toyomarto
           </h1>
-          <p className="mt-3 text-sm sm:text-base text-emerald-50/95 leading-relaxed max-w-xl">
+          <p className="mt-3 text-sm sm:text-base text-emerald-50/95 leading-relaxed max-w-xl anim-fade-up stagger-4">
             Sistem terpadu pendataan pengurus masjid, mushola, TPQ, dan yayasan,
             monitoring kehadiran serta pelaksanaan baiat amil zakat fitrah dan zakat mal.
           </p>
-          <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[#FDE68A] font-medium">
+          <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[#FDE68A] font-medium anim-fade-up stagger-5">
             <span>10 Wilayah Binaan</span>
             <span aria-hidden="true">·</span>
             <span>Sinkronisasi Otomatis</span>
@@ -185,7 +185,7 @@ export function LoginPage({
         </div>
 
         <div className="w-full max-w-md mx-auto my-auto py-8">
-          <div className="mb-8">
+          <div className="mb-8 anim-fade-up stagger-1">
             <h2 className="text-2xl font-bold text-[#14231C] tracking-tight">
               Masuk ke Sistem
             </h2>
@@ -195,12 +195,12 @@ export function LoginPage({
           </div>
 
           {errorMsg && (
-            <div className="mb-5 px-4 py-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-sm">
+            <div className="mb-5 px-4 py-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-sm anim-fade-scale">
               {errorMsg}
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit} className="space-y-5 anim-fade-up stagger-2">
             <div>
               <label htmlFor="login-username" className="block text-sm font-medium text-[#14231C] mb-1.5">
                 Username
@@ -214,7 +214,7 @@ export function LoginPage({
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   placeholder="Masukkan username"
-                  className="w-full pl-10 pr-4 py-2.5 text-sm rounded-lg border border-stone-300 bg-white text-[#14231C] placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#064E3B]/25 focus:border-[#064E3B] transition-colors"
+                  className="w-full pl-10 pr-4 py-2.5 text-sm rounded-lg border border-stone-300 bg-white text-[#14231C] placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#064E3B]/25 focus:border-[#064E3B] transition-all"
                 />
               </div>
             </div>
@@ -232,13 +232,13 @@ export function LoginPage({
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Masukkan password"
-                  className="w-full pl-10 pr-11 py-2.5 text-sm rounded-lg border border-stone-300 bg-white text-[#14231C] placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#064E3B]/25 focus:border-[#064E3B] transition-colors"
+                  className="w-full pl-10 pr-11 py-2.5 text-sm rounded-lg border border-stone-300 bg-white text-[#14231C] placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#064E3B]/25 focus:border-[#064E3B] transition-all"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
-                  className="p-1.5 absolute right-2 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700"
+                  className="p-1.5 absolute right-2 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 transition-colors"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -248,14 +248,14 @@ export function LoginPage({
             <button
               type="submit"
               disabled={submitting || googleLoading}
-              className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#064E3B] text-white text-sm font-semibold hover:bg-[#043927] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#064E3B] focus-visible:ring-offset-2 disabled:opacity-60"
+              className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#064E3B] text-white text-sm font-semibold hover:bg-[#043927] hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 active:scale-[0.99] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#064E3B] focus-visible:ring-offset-2 disabled:opacity-60"
             >
               <LogIn className="w-4 h-4" />
               {submitting ? 'Memverifikasi...' : 'Masuk dengan Username'}
             </button>
           </form>
 
-          <div className="my-6 flex items-center gap-3">
+          <div className="my-6 flex items-center gap-3 anim-fade-up stagger-3">
             <div className="flex-1 h-px bg-stone-200" />
             <span className="text-xs text-stone-500">atau sinkronisasi cloud</span>
             <div className="flex-1 h-px bg-stone-200" />
@@ -265,7 +265,7 @@ export function LoginPage({
             type="button"
             disabled={googleLoading || submitting}
             onClick={onGoogleLogin}
-            className="w-full min-h-[44px] inline-flex items-center justify-center gap-2.5 px-5 py-2.5 rounded-lg bg-white border border-stone-300 text-[#14231C] text-sm font-semibold hover:bg-stone-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#064E3B]/30 disabled:opacity-60"
+            className="w-full min-h-[44px] inline-flex items-center justify-center gap-2.5 px-5 py-2.5 rounded-lg bg-white border border-stone-300 text-[#14231C] text-sm font-semibold hover:bg-stone-50 hover:-translate-y-0.5 hover:shadow-sm active:translate-y-0 active:scale-[0.99] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#064E3B]/30 disabled:opacity-60 anim-fade-up stagger-4"
           >
             <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
               <path
@@ -288,7 +288,7 @@ export function LoginPage({
             {googleLoading ? 'Menghubungkan...' : 'Masuk dengan Google (Firestore Cloud)'}
           </button>
 
-          <p className="mt-6 text-xs text-stone-500 leading-relaxed">
+          <p className="mt-6 text-xs text-stone-500 leading-relaxed anim-fade-up stagger-5">
             Gunakan akun operator yang telah didaftarkan oleh Super Admin, atau masuk dengan Google untuk sinkronisasi langsung ke Cloud Firestore.
           </p>
         </div>

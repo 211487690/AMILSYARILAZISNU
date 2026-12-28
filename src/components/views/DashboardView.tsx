@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Bar,
   BarChart,
@@ -30,6 +30,30 @@ import type {
   PersonelComputed,
   Wilayah,
 } from '../../types/models';
+
+function AnimatedNumber({ value }: { value: number }) {
+  const [display, setDisplay] = useState(0);
+
+  useEffect(() => {
+    const start = performance.now();
+    const duration = 650;
+    let rafId = 0;
+
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      setDisplay(Math.round(value * eased));
+      if (t < 1) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [value]);
+
+  return <>{display.toLocaleString('id-ID')}</>;
+}
 
 export function DashboardView({
   wilayah,
@@ -204,7 +228,7 @@ export function DashboardView({
   return (
     <div className="space-y-3.5">
       {/* Header Banner Ringkas */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 anim-fade-up">
         <div>
           <h2 className="text-xl font-bold text-[#14231C] tracking-tight leading-tight">
             Ringkasan Monitoring Amil Syar&apos;i
@@ -217,14 +241,14 @@ export function DashboardView({
           <button
             type="button"
             onClick={() => onNavigate('pengurus')}
-            className="px-3.5 py-1.5 text-xs font-medium bg-[#064E3B] text-white rounded-lg hover:bg-[#043927] transition-colors whitespace-nowrap"
+            className="px-3.5 py-1.5 text-xs font-medium bg-[#064E3B] text-white rounded-lg hover:bg-[#043927] hover:-translate-y-0.5 active:translate-y-0 transition-all whitespace-nowrap"
           >
             Kelola Data Pengurus
           </button>
           <button
             type="button"
             onClick={() => onNavigate('rekapitulasi')}
-            className="px-3.5 py-1.5 text-xs font-medium bg-white border border-stone-300 text-[#14231C] rounded-lg hover:bg-stone-50 transition-colors whitespace-nowrap"
+            className="px-3.5 py-1.5 text-xs font-medium bg-white border border-stone-300 text-[#14231C] rounded-lg hover:bg-stone-50 hover:-translate-y-0.5 active:translate-y-0 transition-all whitespace-nowrap"
           >
             Lihat Rekapitulasi
           </button>
@@ -233,29 +257,30 @@ export function DashboardView({
 
       {/* 9 KPI Cards Warna-Warni Ringkas */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-        {kpiCards.map((card) => {
+        {kpiCards.map((card, idx) => {
           const Icon = card.icon;
+          const staggerClass = `stagger-${Math.min(idx + 1, 9)}`;
           return (
             <button
               key={card.label}
               type="button"
               onClick={() => onNavigate(card.nav)}
-              className={`text-left rounded-xl px-3.5 py-2.5 text-white shadow-sm hover:shadow-md transition-all hover:-translate-y-0.5 flex items-center justify-between gap-3 ${card.grad} ${
+              className={`kpi-interactive anim-fade-up ${staggerClass} text-left rounded-xl px-3.5 py-2.5 text-white shadow-sm flex items-center justify-between gap-3 ${card.grad} ${
                 card.goldRing ? 'ring-2 ring-[#D4AF37]/80' : ''
               }`}
             >
-              <div className="min-w-0">
+              <div className="min-w-0 relative z-10">
                 <span className="block text-[11px] font-medium text-white/90 leading-tight truncate">
                   {card.label}
                 </span>
                 <p className="mt-0.5 text-2xl font-bold tabular-nums tracking-tight leading-none text-white">
-                  {card.value.toLocaleString('id-ID')}
+                  <AnimatedNumber value={card.value} />
                 </p>
                 <p className="mt-1 text-[10.5px] text-white/80 tabular-nums leading-tight truncate">
                   {card.sub}
                 </p>
               </div>
-              <div className="w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center shrink-0">
+              <div className="relative z-10 w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center shrink-0">
                 <Icon className={`w-4 h-4 ${card.goldRing ? 'text-[#FDE68A]' : 'text-white'}`} />
               </div>
             </button>
@@ -264,8 +289,8 @@ export function DashboardView({
       </div>
 
       {/* Charts Row 1: Statistik Amil Syar'i Berdasarkan Wilayah */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-        <div className="xl:col-span-8 bg-white border border-stone-200 rounded-xl p-4">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 anim-fade-up stagger-5">
+        <div className="xl:col-span-8 bg-white border border-stone-200 rounded-xl p-4 hover:shadow-sm transition-shadow">
           <div className="mb-2.5">
             <h3 className="text-sm font-semibold text-[#14231C]">
               Statistik Amil Syar&apos;i Berdasarkan Wilayah
@@ -345,7 +370,7 @@ export function DashboardView({
       </div>
 
       {/* Charts Row 2: Persentase Kehadiran & Baiat + Log Aktivitas */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 anim-fade-up stagger-7">
         {/* Persentase Kehadiran */}
         <div className="bg-white border border-stone-200 rounded-xl p-4">
           <div className="flex items-start justify-between gap-2 mb-2">
